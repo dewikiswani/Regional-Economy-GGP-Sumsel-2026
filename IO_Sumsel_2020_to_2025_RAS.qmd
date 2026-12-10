@@ -917,11 +917,9 @@ if (!is.null(output_desk_2025)) {
 }
 ```
 
-
-
 ## Regional Economy Simulation
 
-Untuk mengestimasi dampak ekonomi dari skenario perubahan tutupan lahan spasial terhadap PDRB regional, penelitian ini menerapkan pendekatan Land-Extended Input-Output (LEIO) yang dikombinasikan dengan Mixed Endogenous-Exogenous Input-Output Model. 
+Untuk mengestimasi dampak ekonomi dari skenario perubahan tutupan lahan spasial terhadap PDRB regional, penelitian ini menerapkan pendekatan Land-Extended Input-Output (LEIO) yang dikombinasikan dengan Mixed Endogenous-Exogenous Input-Output Model.
 
 *Catatan: Analisis di bawah ini menggunakan struktur **55 Sektor Tabel I-O Sumatera Selatan Proyeksi 2025**.*
 
@@ -1668,6 +1666,7 @@ Berbeda dengan hasil output multiplier, sektor berbasis lahan sangat mendominasi
 p_labour_colored
 
 ```
+
 Analisis income effect digunakan untuk mengetahui besarnya dampak peningkatan permintaan akhir suatu sektor terhadap pendapatan rumah tangga (berupa upah/gaji) yang dihasilkan dalam perekonomian.
 
 Hasil analisis di wilayah Sumatera Selatan menunjukkan bahwa sektor Angkutan Rel memiliki nilai income effect tertinggi, yaitu sebesar 0,5913, diikuti oleh Jasa Pendidikan (0,5625) dan Administrasi Pemerintahan, Pertahanan dan Jaminan Sosial Wajib (0,4929). Artinya, setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor Angkutan Rel akan mendorong peningkatan pendapatan rumah tangga pekerja sekitar Rp591 ribu.
@@ -1933,7 +1932,6 @@ Pengembangan dari GGP-2 dengan menambahkan penguatan rantai nilai komoditas stra
 
 Seluruh asumsi pada GGP2, dipadukan dengan upaya mengurangi ekspor bahan mentah, yang kemudian dialihkan pada proses hilirisasi melalui pengembangan industri hilir dan dan Investasi strategis secara bertahap
 
-
 ```{r, GGP3update, echo = FALSE, warning=FALSE}
 SType3 <- as.data.frame(SType3)
 
@@ -2134,10 +2132,6 @@ hasil_simulasi <- ggplot(plot_df, aes(x = Year)) +
 ```
 
 ## PDRB
-
-Pendapatan domestik regional bruto merupakan salah satu indikator kinerja perekonomian suatu wilayah. Proyeksi terhadap PDRB digunakan untuk mengetahui gambaran mengenai arah pertumbuhan ekonomi di suatu wilayah yang didasarkan pada dua skenario utama yakni BaU serta skenario intervensi GGP. Skenario BaU didasarkan pada asumsi bahwa kondisi ekonomi dan lingkungan yang berjalan tanpa adanya intervensi kebijakan baru atau perubahan signifikan dalam tata kelola sumber daya hingga tahun 2045. skenario GGP-3 didasarkan pada asumsi bahwa terjadi perubahan penggunaan ruang darat laut melalui kebijakan pengelolaan yang terintegrasi serta usaha peningkatan produktivitas komoditas strategis dibarengi dengan hilirisasi dan peningkatan investasi. Komoditas strategis yang dilakukan intervensi pada GGP diantaranya adalah padi, jagun, umbi-umbian, sayuran, buah-buahan, tanaman pangan, kopi, kakao, kelapa, kelapa sawit, peternakan, dan perikanan yang tertuang pada Strategi-2.
-
-Hasil proyeksi menunjukkan bahwa pada akhir periode simulasi tahun 2045, penerapan skenario GGP mampu menghasilkan PDRB sebanyak [XXX]{style="background-color: #ff0000; bold;"} triliun rupiah. Angka tersebut [5,2%]{style="background-color: #ff0000; bold;"} lebih besar ketimbang hasil proyeksi PDRB menggunakan skenario BaU yakni [542,2]{style="background-color: #ff0000; bold;"} triliun rupiah. Penerapan intervensi skenario GGP menunjukkan bahwa rerata laju pertumbuhan ekonomi keseluruhan sektor diproyeksikan sebesar [4,02%]{style="background-color: #ff0000; bold;"} (lebih besar ketimbang skenario BAU sebesar [3,76%]{style="background-color: #ff0000; bold;"}). Hal ini didorong oleh pertumbuhan sektor SDA dengan perubahan rerata laju pertumbuhan dari [2%]{style="background-color: #ff0000; bold;"} (Skenario BaU) menjadi [4%]{style="background-color: #ff0000; bold;"} (skenario GGP).
 
 ```{r, pdrb, echo = FALSE, warning=FALSE}
 #Tabel PDRB BAU, LAS1, LAS1+2, LAS1+2+3 seluruh Sumatera Selatan
@@ -2510,6 +2504,46 @@ knitr::kable(
 
 ```
 
+```{r, hitung-narasi-pdrb, include = FALSE}
+# 1. Nilai Basis 2025 & Akhir 2045 (Satuan asli: Juta Rupiah)
+pdrb_2025        <- plot_df$pdrb_BAU[plot_df$Year == thDasar]
+pdrb_bau_2045    <- plot_df$pdrb_BAU[plot_df$Year == thAkhir]
+pdrb_las123_2045 <- plot_df$pdrb_LAS123[plot_df$Year == thAkhir]
+
+# Konversi Juta Rupiah ke Triliun Rupiah (dibagi 1.000.000)
+txt_pdrb_las_triliun <- format(round(pdrb_las123_2045 / 1e6, 2), decimal.mark = ",", big.mark = ".")
+txt_pdrb_bau_triliun <- format(round(pdrb_bau_2045 / 1e6, 2), decimal.mark = ",", big.mark = ".")
+
+# 2. Persentase Kenaikan PDRB GGP-3 vs BAU di 2045
+persen_kenaikan_pdrb_2045 <- ((pdrb_las123_2045 - pdrb_bau_2045) / pdrb_bau_2045) * 100
+txt_persen_naik <- format(round(persen_kenaikan_pdrb_2045, 2), decimal.mark = ",")
+
+# 3. Rerata Laju Pertumbuhan Tahunan (CAGR) Keseluruhan Sektor
+n_tahun <- nThSimulasi
+cagr_pdrb_bau    <- ((pdrb_bau_2045 / pdrb_2025)^(1 / n_tahun) - 1) * 100
+cagr_pdrb_las123 <- ((pdrb_las123_2045 / pdrb_2025)^(1 / n_tahun) - 1) * 100
+
+txt_cagr_bau_all <- format(round(cagr_pdrb_bau, 2), decimal.mark = ",")
+txt_cagr_las_all <- format(round(cagr_pdrb_las123, 2), decimal.mark = ",")
+
+# 4. Rerata Laju Pertumbuhan Sektor SDA (Constrained == 1)
+v_las <- as.numeric(DeskripsiSektor$Constrained)
+v_las[is.na(v_las)] <- 0
+
+sda_bau_vec <- colSums(pdrb_BAU[v_las == 1, , drop = FALSE])
+sda_las_vec <- colSums(pdrb_LAS123[v_las == 1, , drop = FALSE])
+
+cagr_sda_bau <- ((sda_bau_vec[length(sda_bau_vec)] / sda_bau_vec[1])^(1 / n_tahun) - 1) * 100
+cagr_sda_las <- ((sda_las_vec[length(sda_las_vec)] / sda_las_vec[1])^(1 / n_tahun) - 1) * 100
+
+txt_cagr_sda_bau <- format(round(cagr_sda_bau, 2), decimal.mark = ",")
+txt_cagr_sda_las <- format(round(cagr_sda_las, 2), decimal.mark = ",")
+```
+
+Pendapatan domestik regional bruto merupakan salah satu indikator kinerja perekonomian suatu wilayah. Proyeksi terhadap PDRB digunakan untuk mengetahui gambaran mengenai arah pertumbuhan ekonomi di suatu wilayah yang didasarkan pada dua skenario utama yakni BaU serta skenario intervensi GGP. Skenario BaU didasarkan pada asumsi bahwa kondisi ekonomi dan lingkungan yang berjalan tanpa adanya intervensi kebijakan baru atau perubahan signifikan dalam tata kelola sumber daya hingga tahun 2045. Skenario GGP-3 didasarkan pada asumsi bahwa terjadi perubahan penggunaan ruang darat laut melalui kebijakan pengelolaan yang terintegrasi serta usaha peningkatan produktivitas komoditas strategis dibarengi dengan hilirisasi dan peningkatan investasi. Komoditas strategis yang dilakukan intervensi pada GGP diantaranya adalah padi, jagung, umbi-umbian, sayuran, buah-buahan, tanaman pangan, kopi, kakao, kelapa, kelapa sawit, peternakan, dan perikanan yang tertuang pada Strategi-2.
+
+Hasil proyeksi menunjukkan bahwa pada akhir periode simulasi tahun 2045, penerapan skenario GGP mampu menghasilkan PDRB sebanyak **`r txt_pdrb_las_triliun`** triliun rupiah. Angka tersebut **`r txt_persen_naik`%** lebih besar ketimbang hasil proyeksi PDRB menggunakan skenario BaU yakni **`r txt_pdrb_bau_triliun`** triliun rupiah. Penerapan intervensi skenario GGP menunjukkan bahwa rerata laju pertumbuhan ekonomi keseluruhan sektor diproyeksikan sebesar **`r txt_cagr_las_all`%** (lebih besar ketimbang skenario BAU sebesar **`r txt_cagr_bau_all`%**). Hal ini didorong oleh pertumbuhan sektor SDA dengan perubahan rerata laju pertumbuhan dari **`r txt_cagr_sda_bau`%** (Skenario BaU) menjadi **`r txt_cagr_sda_las`%** (skenario GGP).
+
 ## PDRB sektor lahan
 
 ```{r, pdrbLahan, echo = FALSE, warning=FALSE}
@@ -2652,11 +2686,6 @@ knitr::kable(
 
 ## Total Keuntungan Usaha
 
-Proyeksi total keuntungan usaha regional dihitung berdasarkan proporsi Surplus Usaha Bruto (Gross Operating Surplus) terhadap total PDRB, yang kemudian diselaraskan dengan proyeksi PDRB. Indikator ini mencerminkan porsi nilai tambah ekonomi yang diperoleh para pelaku usaha dan pemilik modal atas investasi serta aktivitas bisnis di wilayah Sumatera Selatan.
-
-Tanpa adanya intervensi kebijakan perekonomian regional, keuntungan usaha diproyeksikan tumbuh secara alamiah hingga mencapai Rp [291,38]{style="background-color: #ff0000; bold;"} triliun pada tahun 2045. Sedangkan dengan adanya penerapan skenario GGP menghasilkan capaian tertinggi nilai proyeksi keuntungan usaha mencapai Rp306,63</span> triliun pada akhir periode simulasi tahun 2045. Menerapkan skenario GGP-3 berpotensi memberikan tambahan keuntungan usaha sebesar Rp [15,25]{style="background-color: #ff0000; bold;"} triliun lebih tinggi dibandingkan skenario BAU pada tahun 2045.
-
-Pendapatan keuntungan usaha menggambarkan manfaat ekonomi yang diterima oleh pelaku usaha sebagai hasil dari perkembangan aktivitas ekonomi di suatu wilayah. Grafik di bawah menunjukkan bahwa di akhir periode tahun 2045, potensi keuntungan usaha regional dapat ditingkatkan menjadi [5,2%]{style="background-color: #ff0000; bold;"} lebih besar dengan menerapkan skenario GGP-3 dibanding skenario BaU. Melalui penerapan intervensi GGP-3, keuntungan usaha regional di Sumatera Selatan secara rata-rata diproyeksikan [4,5%]{style="background-color: #ff0000; bold;"} lebih tinggi dibandingkan jika wilayah berjalan dengan skenario BAU.
 
 ```{r, untung, echo = FALSE, warning=FALSE}
 # proporsi surplus usaha bruto
@@ -2787,13 +2816,13 @@ p_keuntungan_usaha <- ggplot(df_long, aes(x = Year, y = Surplus, color = Skenari
 # Tampilkan Grafik
 print(p_keuntungan_usaha)
 
-# Hitung Persentase Pertumbuhan Tambahan
+# Hitung Persentase Pertumbuhan Tambahan (Gunakan val_awal, val_bau_akhir, val_las_akhir)
 n_tahun <- nThSimulasi
-cagr_bau_surplus    <- ((val_bau_2045 / val_2025)^(1 / n_tahun) - 1) * 100
-cagr_las123_surplus <- ((val_las_2045 / val_2025)^(1 / n_tahun) - 1) * 100
-persen_kenaikan_surplus_2045 <- ((val_las_2045 - val_bau_2045) / val_bau_2045) * 100
+cagr_bau_surplus    <- ((val_bau_akhir / val_awal)^(1 / n_tahun) - 1) * 100
+cagr_las123_surplus <- ((val_las_akhir / val_awal)^(1 / n_tahun) - 1) * 100
+persen_kenaikan_surplus_2045 <- ((val_las_akhir - val_bau_akhir) / val_bau_akhir) * 100
 
-# Susun Data Frame Ringkasan 4 Baris
+# Susun Data Frame Ringkasan 6 Baris
 df_perbandingan_surplus <- data.frame(
   Indikator = c(
     "Total Keuntungan Usaha BAU 2045",
@@ -2804,15 +2833,14 @@ df_perbandingan_surplus <- data.frame(
     "Rerata Laju Pertumbuhan GGP-3 (2025–2045)"
   ),
   Nilai = c(
-    sprintf("Rp %s Juta", comma(val_bau_2045)),
-    sprintf("Rp %s Juta", comma(val_las_2045)),
-    sprintf("Rp %s Juta", comma(val_las_2045 - val_bau_2045)),
+    sprintf("Rp %s Juta", comma(round(val_bau_akhir, 2))),
+    sprintf("Rp %s Juta", comma(round(val_las_akhir, 2))),
+    sprintf("Rp %s Juta", comma(round(val_las_akhir - val_bau_akhir, 2))),
     sprintf("+%.2f%%", persen_kenaikan_surplus_2045),
     sprintf("%.2f%%", cagr_bau_surplus),
     sprintf("%.2f%%", cagr_las123_surplus)
   )
 )
-
 
 # ==============================================================================
 # 1. PEMISAHAN SURPLUS BERDASARKAN SEKTOR (LAS vs LAINNYA vs KESELURUHAN)
@@ -3056,9 +3084,43 @@ knitr::kable(
   row_spec(4, bold = TRUE, background = "#EAEAEA") # Highlight khusus baris ke-6 (Persentase Kenaikan)
 ```
 
+```{r, hitung-narasi-untung, include = FALSE}
+# 1. Hitung Proporsi Surplus Usaha Bruto terhadap PDRB
+surplus <- as.numeric(io[baris_surplus, kolom_Sektor])
+surplus[is.na(surplus)] <- 0
+propSurplus <- sum(surplus) / sum(pdrb_IO)
+
+# 2. Hitung Total Keuntungan Usaha per Skenario (Satuan: Juta Rupiah)
+final_surplus <- plot_df %>%
+  rename_with(~ sub("^pdrb_", "surplus_", .x))
+final_surplus[, -1] <- final_surplus[, -1] * propSurplus
+
+# 3. Ambil Nilai Basis (2025) & Akhir (2045)
+surplus_2025        <- final_surplus$surplus_BAU[final_surplus$Year == thDasar]
+surplus_bau_2045    <- final_surplus$surplus_BAU[final_surplus$Year == thAkhir]
+surplus_las123_2045 <- final_surplus$surplus_LAS123[final_surplus$Year == thAkhir]
+
+# 4. Konversi Juta Rupiah ke Triliun Rupiah (dibagi 1.000.000) & Hitung Indikator
+selisih_surplus_2045     <- surplus_las123_2045 - surplus_bau_2045
+persen_naik_surplus_2045 <- (selisih_surplus_2045 / surplus_bau_2045) * 100
+cagr_surplus_las123      <- ((surplus_las123_2045 / surplus_2025)^(1 / nThSimulasi) - 1) * 100
+
+# 5. Format Angka ke Teks Indonesia (Koma sebagai desimal)
+txt_surplus_bau_tril     <- format(round(surplus_bau_2045 / 1e6, 2), decimal.mark = ",", big.mark = ".")
+txt_surplus_las_tril     <- format(round(surplus_las123_2045 / 1e6, 2), decimal.mark = ",", big.mark = ".")
+txt_selisih_surplus_tril <- format(round(selisih_surplus_2045 / 1e6, 2), decimal.mark = ",", big.mark = ".")
+txt_persen_surplus_2045  <- format(round(persen_naik_surplus_2045, 2), decimal.mark = ",")
+txt_cagr_surplus_las     <- format(round(cagr_surplus_las123, 2), decimal.mark = ",")
+```
+
+Proyeksi total keuntungan usaha regional dihitung berdasarkan proporsi Surplus Usaha Bruto (Gross Operating Surplus) terhadap total PDRB, yang kemudian diselaraskan dengan proyeksi PDRB. Indikator ini mencerminkan porsi nilai tambah ekonomi yang diperoleh para pelaku usaha dan pemilik modal atas investasi serta aktivitas bisnis di wilayah Sumatera Selatan.
+
+Tanpa adanya intervensi kebijakan perekonomian regional, keuntungan usaha diproyeksikan tumbuh secara alamiah hingga mencapai Rp **`r txt_surplus_bau_tril`** triliun pada tahun 2045. Sedangkan dengan adanya penerapan skenario GGP menghasilkan capaian tertinggi nilai proyeksi keuntungan usaha mencapai Rp **`r txt_surplus_las_tril`** triliun pada akhir periode simulasi tahun 2045. Menerapkan skenario GGP-3 berpotensi memberikan tambahan keuntungan usaha sebesar Rp **`r txt_selisih_surplus_tril`** triliun lebih tinggi dibandingkan skenario BAU pada tahun 2045.
+
+Pendapatan keuntungan usaha menggambarkan manfaat ekonomi yang diterima oleh pelaku usaha sebagai hasil dari perkembangan aktivitas ekonomi di suatu wilayah. Grafik di bawah menunjukkan bahwa di akhir periode tahun 2045, potensi keuntungan usaha regional dapat ditingkatkan menjadi **`r txt_persen_surplus_2045`%** lebih besar dengan menerapkan skenario GGP-3 dibanding skenario BaU. Melalui penerapan intervensi GGP-3, keuntungan usaha regional di Sumatera Selatan secara rata-rata diproyeksikan tumbuh sebesar **`r txt_cagr_surplus_las`%** per tahun hingga 2045.
+
 ## Serapan Tenaga Kerja
 
-Proyeksi serapan tenaga kerja mengasumsikan penambahan serapan tenaga kerja baru tahunan sebagai hasil akumulasi selisih pertumbuhan PDRB yang diselaraskan dengan nilai Labor Multiplier. Intervensi melalui skenario GGP diharapkan mampu menyerap lebih banyak tenaga kerja. Hasil proyeksi menunjukkan bahwa Intervensi skenario GGP-3 di akhir tahun 2045 diproyeksikan mampu meningkatkan serapan tenaga kerja sebesar [6.016.163]{style="background-color: #ff0000; bold;"} orang. Angka tersebut [5,2%]{style="background-color: #ff0000; bold;"} lebih besar bila dibandingkan dengan hasil simulasi penerapan skenario BaU (Bussiness as Usual) yakni [5.719.673]{style="background-color: #ff0000; bold;"} orang.
 
 ```{r, serapan_tk, echo = FALSE, warning=FALSE}
 # KONSTANTA TK
@@ -3221,13 +3283,13 @@ p_serapan_tk <- ggplot(df_long_tk, aes(x = Year, y = TK, color = Skenario, group
 # Tampilkan Grafik
 print(p_serapan_tk)
 
-# Hitung Persentase Pertumbuhan Tambahan Tenaga Kerja
+# Hitung Persentase Pertumbuhan Tambahan Tenaga Kerja (Gunakan val_awal_tk, val_bau_akhir_tk, val_las_akhir_tk)
 n_tahun <- nThSimulasi
-cagr_bau_tk    <- ((val_bau_2045 / val_2025)^(1 / n_tahun) - 1) * 100
-cagr_las123_tk <- ((val_las_2045 / val_2025)^(1 / n_tahun) - 1) * 100
-persen_kenaikan_tk_2045 <- ((val_las_2045 - val_bau_2045) / val_bau_2045) * 100
+cagr_bau_tk    <- ((val_bau_akhir_tk / val_awal_tk)^(1 / n_tahun) - 1) * 100
+cagr_las123_tk <- ((val_las_akhir_tk / val_awal_tk)^(1 / n_tahun) - 1) * 100
+persen_kenaikan_tk_2045 <- ((val_las_akhir_tk - val_bau_akhir_tk) / val_bau_akhir_tk) * 100
 
-# Susun Data Frame Ringkasan 4 Baris
+# Susun Data Frame Ringkasan 6 Baris
 df_perbandingan_tk <- data.frame(
   Indikator = c(
     "Serapan Tenaga Kerja BAU 2045",
@@ -3238,9 +3300,9 @@ df_perbandingan_tk <- data.frame(
     "Rerata Laju Pertumbuhan GGP-3 per tahun (2025–2045)"
   ),
   Nilai = c(
-    sprintf("%s Orang", comma(round(val_bau_2045, 0))),
-    sprintf("%s Orang", comma(round(val_las_2045, 0))),
-    sprintf("%s Orang", comma(round(val_las_2045 - val_bau_2045, 0))),
+    sprintf("%s Orang", comma(round(val_bau_akhir_tk, 0))),
+    sprintf("%s Orang", comma(round(val_las_akhir_tk, 0))),
+    sprintf("%s Orang", comma(round(val_las_akhir_tk - val_bau_akhir_tk, 0))),
     sprintf("+%.2f%%", persen_kenaikan_tk_2045),
     sprintf("%.2f%%", cagr_bau_tk),
     sprintf("%.2f%%", cagr_las123_tk)
@@ -3266,13 +3328,37 @@ knitr::kable(
 
 ```
 
+
+```{r, hitung-narasi-tk, include = FALSE}
+# 1. Total Tenaga Kerja & PDRB Tahun Dasar (2025)
+TK_2025_base   <- sum(DeskripsiSektor$TenagaKerja[1:jml_sektor], na.rm = TRUE)
+PDRB_2025_base <- plot_df$pdrb_BAU[plot_df$Year == thDasar]
+
+# 2. Rasio Tenaga Kerja per Unit PDRB (Orang / Juta Rp)
+rasio_tk_pdrb <- TK_2025_base / PDRB_2025_base
+
+# 3. Hitung Proyeksi Tenaga Kerja per Skenario
+final_tk <- plot_df %>%
+  rename_with(~ sub("^pdrb_", "TK_", .x))
+final_tk[, -1] <- final_tk[, -1] * rasio_tk_pdrb
+
+# 4. Ambil Nilai Akhir (2045) & Hitung Persentase Kenaikan
+tk_bau_2045    <- final_tk$TK_BAU[final_tk$Year == thAkhir]
+tk_las123_2045 <- final_tk$TK_LAS123[final_tk$Year == thAkhir]
+persen_naik_tk <- ((tk_las123_2045 - tk_bau_2045) / tk_bau_2045) * 100
+
+# 5. Format Angka ke Teks Indonesia (Titik sebagai pemisah ribuan, koma desimal)
+txt_tk_las_2045 <- format(round(tk_las123_2045, 0), big.mark = ".", decimal.mark = ",")
+txt_tk_bau_2045 <- format(round(tk_bau_2045, 0), big.mark = ".", decimal.mark = ",")
+txt_persen_tk   <- format(round(persen_naik_tk, 2), decimal.mark = ",")
+
+```
+
+Proyeksi serapan tenaga kerja mengasumsikan penambahan serapan tenaga kerja baru tahunan sebagai hasil akumulasi selisih pertumbuhan PDRB yang diselaraskan dengan nilai Labor Multiplier. Intervensi melalui skenario GGP diharapkan mampu menyerap lebih banyak tenaga kerja. Hasil proyeksi menunjukkan bahwa intervensi skenario GGP-3 di akhir tahun 2045 diproyeksikan mampu meningkatkan serapan tenaga kerja menjadi **`r txt_tk_las_2045`** orang. Angka tersebut **`r txt_persen_tk`%** lebih besar bila dibandingkan dengan hasil simulasi penerapan skenario BaU (Business as Usual) yakni **`r txt_tk_bau_2045`** orang.
+
+
 ## Keterkaitan SDA dengan sektor lain
 
-Indeks Total Forward Linkage (ITFL) atau Indeks Derajat Kepekaan mengukur sejauh mana sektor berbasis lahan berfungsi sebagai penyedia input (supplier) bagi pertumbuhan sektor-sektor perekonomian lainnya. Semakin tinggi nilai ITFL, semakin kuat dorongan yang diberikan oleh sektor lahan terhadap rantai pasok hilir (forward linkage) dan sektor olahan di dalam struktur ekonomi regional.
-
-Pada kondisi BAU, rerata nilai ITFL sektor lahan berada pada tingkat yang sangat datar dan stagnan di kisaran [0,18]{style="background-color: #ff0000; bold;"} sepanjang periode 2025 hingga 2045. Hal ini mengindikasikan bahwa tanpa adanya intervensi struktur perekonomian, keterkaitan sektor lahan terhadap sektor hilir tidak mengalami penguatan dan cenderung bertindak sekadar sebagai penyedia bahan baku mentah tanpa integrasi rantai nilai yang memadai. [Penerapan skenario GGP-3 memperlihatkan peningkatan rerata ITFL yang signifikan dan konsisten membentuk pola naik. Dimulai dari titik awal yang sama pada tahun 2025–2027 (0,18), nilai ITFL meningkat secara bertahap menembus 0,185 pada kisaran tahun 2030, melampaui 0,19 pada periode 2040–2041, hingga mencapai puncaknya mendekati 0,20 pada tahun 2045.]{style="background-color: #ff0000; bold;"}
-
-Kenaikan bertahap pada kurva simulasi LAS membuktikan bahwa intervensi kebijakan (penguatan akses lahan, peningkatan produktivitas, serta optimalisasi rantai nilai dan hilirisasi) berhasil mengubah peran sektor lahan dari sekadar sektor primer mentah menjadi mesin penggerak industri olahan lokal. Peningkatan nilai ITFL ini mengonfirmasi bahwa setiap pertumbuhan output pada sektor lahan di bawah skenario GGP-3 akan terdistribusi secara lebih luas sebagai input bagi sektor manufaktur, industri pengolahan, perdagangan, dan jasa terkait.
 
 ```{r, keterkaitan-sektor, echo = FALSE, warning=FALSE}
 
@@ -3281,10 +3367,8 @@ Kenaikan bertahap pada kurva simulasi LAS membuktikan bahwa intervensi kebijakan
 # ==============================================================================
 
 # 1. Tentukan jumlah tahun berdasarkan panjang list Leontief Inverse
-num_years_full <- length(Leontief_Inverse_full_list)
-
-# Buat vektor tahun dinamis agar jumlah elemen SAMA PERSIS dengan num_years_full
-years_sim <- thDasar:(thDasar + num_years_full - 1)
+years_sim <- rangeTahun
+num_years_full <- length(years_sim)
 
 # Inisialisasi Matriks Rekapitulasi (jml_sektor x num_years_full)
 TFL_matrix  <- matrix(0, nrow = jml_sektor, ncol = num_years_full)
@@ -3441,6 +3525,51 @@ p_tren_ITFL <- ggplot(df_rerata_ITFL, aes(x = Tahun)) +
 print(p_tren_ITFL)
 
 ```
+
+
+```{r, hitung-narasi-itfl, include = FALSE}
+# 1. Gunakan rangeTahun (2025:2045 = 21 tahun)
+years_sim      <- rangeTahun
+num_years_full <- length(years_sim)
+
+ITFL_matrix <- matrix(0, nrow = jml_sektor, ncol = num_years_full)
+colnames(ITFL_matrix) <- paste0("ITFL_", years_sim)
+
+for (t in 1:num_years_full) {
+  L_t    <- Leontief_Inverse_full_list[[t]]
+  tfl_t  <- rowSums(L_t)
+  ITFL_matrix[, t] <- tfl_t / mean(tfl_t)
+}
+
+# 2. Filter & Rata-rata ITFL Sektor SDA (Constrained == 1)
+v_constrained <- as.numeric(Constrained)
+v_constrained[is.na(v_constrained)] <- 0
+
+rerata_itfl_las <- colMeans(ITFL_matrix[v_constrained == 1, , drop = FALSE], na.rm = TRUE)
+itfl_bau_val    <- mean(tabel_multiplier_sektoral$ITFL[v_constrained == 1], na.rm = TRUE)
+
+# 3. Ambil Titik Awal (2025), Tengah (2035), & Akhir (2045)
+itfl_2025_val    <- rerata_itfl_las[1]
+itfl_2035_val    <- rerata_itfl_las[years_sim == 2035]
+itfl_2045_val    <- rerata_itfl_las[length(rerata_itfl_las)]
+persen_naik_itfl <- ((itfl_2045_val - itfl_bau_val) / itfl_bau_val) * 100
+
+# 4. Format Angka ke Teks Indonesia (4 desimal untuk ITFL, 2 desimal untuk %)
+txt_itfl_bau    <- format(round(itfl_bau_val, 4), decimal.mark = ",")
+txt_itfl_2025   <- format(round(itfl_2025_val, 4), decimal.mark = ",")
+txt_itfl_2035   <- format(round(itfl_2035_val, 4), decimal.mark = ",")
+txt_itfl_2045   <- format(round(itfl_2045_val, 4), decimal.mark = ",")
+txt_persen_itfl <- format(round(persen_naik_itfl, 2), decimal.mark = ",")
+
+
+```
+
+Indeks Total Forward Linkage (ITFL) atau Indeks Derajat Kepekaan mengukur sejauh mana sektor berbasis lahan berfungsi sebagai penyedia input (supplier) bagi pertumbuhan sektor-sektor perekonomian lainnya. Semakin tinggi nilai ITFL, semakin kuat dorongan yang diberikan oleh sektor lahan terhadap rantai pasok hilir (forward linkage) dan sektor olahan di dalam struktur ekonomi regional.
+
+Pada kondisi BAU, rerata nilai ITFL sektor lahan berada pada tingkat yang sangat datar dan stagnan di kisaran **`r txt_itfl_bau`** sepanjang periode 2025 hingga 2045. Hal ini mengindikasikan bahwa tanpa adanya intervensi struktur perekonomian, keterkaitan sektor lahan terhadap sektor hilir tidak mengalami penguatan dan cenderung bertindak sekadar sebagai penyedia bahan baku mentah tanpa integrasi rantai nilai yang memadai. Penerapan skenario GGP-3 memperlihatkan peningkatan rerata ITFL yang signifikan dan konsisten membentuk pola naik. Dimulai dari titik awal sebesar **`r txt_itfl_2025`** pada tahun 2025, nilai ITFL meningkat secara bertahap mencapai **`r txt_itfl_2035`** pada tahun 2035, hingga mencapai puncaknya sebesar **`r txt_itfl_2045`** pada tahun 2045 (meningkat sebesar **`r txt_persen_itfl`%** dibandingkan kondisi BAU).
+
+Kenaikan bertahap pada kurva simulasi GGP membuktikan bahwa intervensi kebijakan (penguatan akses lahan, peningkatan produktivitas, serta optimalisasi rantai nilai dan hilirisasi) berhasil mengubah peran sektor lahan dari sekadar sektor primer mentah menjadi mesin penggerak industri olahan lokal. Peningkatan nilai ITFL ini mengonfirmasi bahwa setiap pertumbuhan output pada sektor lahan di bawah skenario GGP-3 akan terdistribusi secara lebih luas sebagai input bagi sektor manufaktur, industri pengolahan, perdagangan, dan jasa terkait.
+
 
 ```{r, pesisir, echo = FALSE, warning=FALSE}
 # ==============================================================================
@@ -3715,11 +3844,6 @@ knitr::kable(
 
 ## Pendapatan Per Kapita
 
-Proyeksi pendapatan masyarakat di wilayah Sumatera Selatan didapat berdasarkan pendekatan koefisien kompensasi tenaga kerja (proporsi upah dan gaji terhadap PDRB) yang dihubungkan secara langsung dengan total PDRB proyeksi tahunan. Selanjutnya, proyeksi pendapatan tersebut dibagi dengan total penduduk Sumatera Selatan untuk memperoleh proyeksi pendapatan per kapita masyarakat.
-
-Sejalan dengan pertumbuhan PDRB regional, penerapan berbagai tingkat skenario GGP terbukti mampu memberikan dorongan signifikan terhadap peningkatan pendapatan per kapita di wilayah studi dibandingkan kondisi Business As Usual (BAU).
-
-Intervensi skenario GGP-3 diproyeksikan mampu meningkatkan rerata laju pertumbuhan pendapatan per kapita Sumatera Selatan menjadi [3,2%]{style="background-color: #ff0000; bold;"}. Penerapan skenario penuh GGP-3 ditahun terakhir simulasi menghasilkan selisih kenaikan pendapatan masyarakat keseluruhan Sumatera Selatan sebesar Rp [39,49]{style="background-color: #ff0000; bold;"} juta per kapita, lebih tinggi dibandingkan skenario BAU pada tahun 2045 (peningkatan sekitar [5,23%]{style="background-color: #ff0000; bold;"}).
 
 ```{r, incomeperkapita, echo = FALSE, warning=FALSE}
 
@@ -3841,7 +3965,7 @@ p_income_kapita <- ggplot(df_long_kapita, aes(x = Year, y = Income_Kapita, color
 
   # --- Judul dan Sumbu ---
   labs(
-    title = "Proyeksi Pendapatan per Kapita 2024–2045",
+    title = "Proyeksi Pendapatan per Kapita 2025–2045",
     x = "Tahun",
     y = "Juta rupiah / kapita"
   ) +
@@ -3911,3 +4035,49 @@ knitr::kable(
 
 
 ```
+
+
+
+```{r, hitung-narasi-income-kapita, include = FALSE}
+# 1. Proporsi Gaji & Upah terhadap PDRB
+proporsiupahgaji <- sum(upah_gaji, na.rm = TRUE) / sum(pdrb_IO, na.rm = TRUE)
+
+# 2. Hitung Total Income per Skenario
+final_income <- plot_df %>%
+  rename_with(~ sub("^pdrb_", "income_", .x))
+final_income[, -1] <- final_income[, -1] * proporsiupahgaji
+
+# 3. Hitung Pendapatan per Kapita (Juta Rp / Jiwa)
+df_income_kapita <- final_income %>%
+  left_join(populasiPenduduk, by = "Year") %>%
+  mutate(
+    incomekapita_BAU    = income_BAU / Populasi,
+    incomekapita_LAS1   = income_LAS1 / Populasi,
+    incomekapita_LAS1B  = income_LAS1B / Populasi,
+    incomekapita_LAS12  = income_LAS12 / Populasi,
+    incomekapita_LAS123 = income_LAS123 / Populasi
+  )
+
+# 4. Ambil Nilai Basis (2025) & Akhir (2045)
+inc_2025           <- df_income_kapita$incomekapita_BAU[df_income_kapita$Year == thDasar]
+income_bau_2045    <- df_income_kapita$incomekapita_BAU[df_income_kapita$Year == thAkhir]
+income_las123_2045 <- df_income_kapita$incomekapita_LAS123[df_income_kapita$Year == thAkhir]
+
+# 5. Hitung Indikator Narasi
+cagr_inc_las123     <- ((income_las123_2045 / inc_2025)^(1 / nThSimulasi) - 1) * 100
+selisih_inc_2045    <- income_las123_2045 - income_bau_2045
+persen_kenaikan_inc <- (selisih_inc_2045 / income_bau_2045) * 100
+
+# 6. Format Angka ke Teks Indonesia (Koma sebagai desimal)
+txt_cagr_inc_las    <- format(round(cagr_inc_las123, 2), decimal.mark = ",")
+txt_selisih_inc     <- format(round(selisih_inc_2045, 2), decimal.mark = ",", big.mark = ".")
+txt_persen_naik_inc <- format(round(persen_kenaikan_inc, 2), decimal.mark = ",")
+
+```
+
+Proyeksi pendapatan masyarakat di wilayah Sumatera Selatan didapat berdasarkan pendekatan koefisien kompensasi tenaga kerja (proporsi upah dan gaji terhadap PDRB) yang dihubungkan secara langsung dengan total PDRB proyeksi tahunan. Selanjutnya, proyeksi pendapatan tersebut dibagi dengan total penduduk Sumatera Selatan untuk memperoleh proyeksi pendapatan per kapita masyarakat.
+
+Sejalan dengan pertumbuhan PDRB regional, penerapan berbagai tingkat skenario GGP terbukti mampu memberikan dorongan signifikan terhadap peningkatan pendapatan per kapita di wilayah studi dibandingkan kondisi Business As Usual (BAU).
+
+Intervensi skenario GGP-3 diproyeksikan mampu meningkatkan rerata laju pertumbuhan pendapatan per kapita Sumatera Selatan menjadi **`r txt_cagr_inc_las`%**. Penerapan skenario penuh GGP-3 di tahun terakhir simulasi menghasilkan selisih kenaikan pendapatan masyarakat keseluruhan Sumatera Selatan sebesar Rp **`r txt_selisih_inc`** juta per kapita, lebih tinggi dibandingkan skenario BAU pada tahun 2045 (peningkatan sekitar **`r txt_persen_naik_inc`%**).
+
