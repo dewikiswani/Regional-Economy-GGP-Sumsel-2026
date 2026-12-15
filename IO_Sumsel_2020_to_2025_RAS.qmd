@@ -1066,10 +1066,6 @@ LPC <- ifelse(LRC > 0, 1 / LRC, 0)
 
 ## Linkages analysis
 
-Analisis keterkaitan sektor digunakan untuk mengetahui seberapa kuat interaksi antarsektor dalam suatu wilayah melalui hubungan input yang dibutuhkan dan output yang dihasilkan. Keterkaitan antarsektor dapat dilihat dari dua arah, yaitu keterkaitan ke belakang (backward linkage) dan keterkaitan ke depan (forward linkage). Semakin tinggi nilai backward linkage, semakin besar ketergantungan suatu sektor terhadap input yang berasal dari sektor-sektor lainnya. Sementara itu, semakin tinggi nilai forward linkage, semakin besar peran output suatu sektor sebagai input bagi sektor-sektor lainnya.
-
-Klasifikasi sektor dalam diagram dilakukan berdasarkan Indeks Daya Penyebaran (backward linkage) dan Indeks Derajat Kepekaan (forward linkage), dengan nilai 1,00 sebagai threshold yang merepresentasikan rata-rata keterkaitan antarsektor. Dengan demikian, sektor dengan nilai indeks lebih dari 1 menunjukkan keterkaitan yang berada di atas rata-rata, sedangkan nilai kurang dari 1 menunjukkan keterkaitan yang berada di bawah rata-rata.
-
 ```{r, linkage, echo = FALSE, warning=FALSE, fig.width=16, fig.height=9, out.width="100%"}
 # ==============================================================================
 # MENGHITUNG Backward dan Forward Linkage
@@ -1370,17 +1366,188 @@ writexl::write_xlsx(
 
 ```
 
+```{r, hitung-narasi-linkage-sumsel, include = FALSE}
+# 1. Hitung Backward & Forward Linkage dasar
+tbl_s  <- colSums(Leontief_Inverse);
+itbl_s <- tbl_s / mean(tbl_s);
+tfl_s  <- rowSums(Leontief_Inverse);
+itfl_s <- tfl_s / mean(tfl_s);
+
+raw_const_link <- as.numeric(DeskripsiSektor$Constrained[1:jml_sektor]);
+is_lahan_link  <- ifelse(!is.na(raw_const_link) & raw_const_link == 1, 1, 0);
+
+df_link_sumsel <- data.frame(
+  nama_Sektor = namaSektor,
+  ITBL        = itbl_s,
+  ITFL        = itfl_s,
+  Is_Lahan    = is_lahan_link
+) %>%
+  left_join(DeskripsiSektor %>% select(NamaSektor, KSM), by = c("nama_Sektor" = "NamaSektor")) %>%
+  mutate(
+    Kuadran = case_when(
+      ITBL > 1 & ITFL > 1  ~ "K1",
+      ITBL > 1 & ITFL <= 1 ~ "K2",
+      ITBL <= 1 & ITFL > 1 ~ "K3",
+      TRUE                 ~ "K4"
+    )
+  );
+
+# 2. Ringkasan jumlah sektor mikro per kuadran & sektor kunci (K1)
+n_k1_s <- sum(df_link_sumsel$Kuadran == "K1");
+n_k2_s <- sum(df_link_sumsel$Kuadran == "K2");
+n_k3_s <- sum(df_link_sumsel$Kuadran == "K3");
+n_k4_s <- sum(df_link_sumsel$Kuadran == "K4");
+
+sektor_k1_s <- df_link_sumsel %>%
+  filter(Kuadran == "K1") %>%
+  arrange(desc(ITBL + ITFL)) %>%
+  pull(nama_Sektor);
+
+txt_sektor_k1_s <- ifelse(
+  length(sektor_k1_s) > 0,
+  paste(sektor_k1_s, collapse = ", "),
+  "tidak terdapat sektor"
+);
+
+n_lahan_k1_s <- sum(df_link_sumsel$Kuadran == "K1" & df_link_sumsel$Is_Lahan == 1);
+
+# 3. Ringkasan Sektor Makro (KSM) yang masuk Kuadran I
+ksm_k1_s <- df_link_sumsel %>%
+  filter(!is.na(KSM) & KSM != "") %>%
+  group_by(KSM) %>%
+  summarise(
+    Mean_ITBL = mean(ITBL, na.rm = TRUE),
+    Mean_ITFL = mean(ITFL, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  filter(Mean_ITBL > 1 & Mean_ITFL > 1) %>%
+  pull(KSM);
+
+txt_ksm_k1_s <- ifelse(
+  length(ksm_k1_s) > 0,
+  paste(ksm_k1_s, collapse = ", "),
+  "belum terdapat kategori sektor makro"
+);
+```
+
+Analisis keterkaitan sektor digunakan untuk mengetahui seberapa kuat interaksi antarsektor dalam suatu wilayah melalui hubungan input yang dibutuhkan dan output yang dihasilkan. Keterkaitan antarsektor dapat dilihat dari dua arah, yaitu keterkaitan ke belakang (*backward linkage*) dan keterkaitan ke depan (*forward linkage*). Semakin tinggi nilai *backward linkage*, semakin besar ketergantungan suatu sektor terhadap input yang berasal dari sektor-sektor lainnya. Sementara itu, semakin tinggi nilai *forward linkage*, semakin besar peran output suatu sektor sebagai input bagi sektor-sektor lainnya.
+
+Klasifikasi sektor dalam diagram dilakukan berdasarkan Indeks Daya Penyebaran (*backward linkage*) dan Indeks Derajat Kepekaan (*forward linkage*), dengan nilai 1,00 sebagai *threshold* yang merepresentasikan rata-rata keterkaitan antarsektor. Dengan demikian, sektor dengan nilai indeks lebih dari 1 menunjukkan keterkaitan yang berada di atas rata-rata, sedangkan nilai kurang dari 1 menunjukkan keterkaitan yang berada di bawah rata-rata.
+
+Hasil pemetaan struktur keterkaitan ekonomi wilayah Sumatera Selatan menunjukkan bahwa pada tingkat mikro terdapat **`r n_k1_s`** sektor yang tergolong sebagai **Sektor Kunci (Kuadran I)** dengan nilai ITBL dan ITFL di atas rata-rata (> 1,00), yakni: **`r txt_sektor_k1_s`** (di mana **`r n_lahan_k1_s`** di antaranya merupakan sektor berbasis lahan). Sementara itu, **`r n_k2_s`** sektor berada pada **Kuadran II** (pendorong hulu dengan daya penyebaran tinggi), **`r n_k3_s`** sektor pada **Kuadran III** (pendukung hilir dengan derajat kepekaan tinggi), dan **`r n_k4_s`** sektor lainnya berada pada **Kuadran IV** (keterkaitan di bawah rata-rata). Secara agregat Klasifikasi Sektor Makro (KSM), kelompok sektor yang menempati posisi strategis sebagai **Sektor Kunci (Kuadran I)** adalah **`r txt_ksm_k1_s`**.
+
+
 ## Multiplier Analysis
+```{r, hitung-narasi-multiplier-sumsel, include = FALSE}
+# 1. Hitung komponen multiplier
+upah_gaji_s <- as.numeric(io[baris_upah, kolom_Sektor]);
+upah_gaji_s[is.na(upah_gaji_s)] <- 0;
+h_s <- ifelse(X_prov > 0, upah_gaji_s / X_prov, 0);
+
+tk_s <- as.numeric(DeskripsiSektor$TenagaKerja[1:jml_sektor]);
+tk_s[is.na(tk_s)] <- 0;
+w_s <- ifelse(X_prov > 0, tk_s / X_prov, 0);
+
+impor_s <- as.numeric(io[baris_impor, kolom_Sektor]);
+impor_s[is.na(impor_s)] <- 0;
+im_s <- ifelse(X_prov > 0, impor_s / X_prov, 0);
+
+out_mult_s <- as.vector(colSums(Leontief_Inverse));
+inc_eff_s  <- as.vector(colSums(diag(h_s) %*% Leontief_Inverse));
+lab_eff_s  <- as.vector(colSums(diag(w_s) %*% Leontief_Inverse));
+imp_eff_s  <- as.vector(colSums(diag(im_s) %*% Leontief_Inverse));
+
+raw_constrained_s <- as.numeric(DeskripsiSektor$Constrained[1:jml_sektor]);
+is_lahan_s <- ifelse(!is.na(raw_constrained_s) & raw_constrained_s == 1, 1, 0);
+
+df_mult_sumsel <- data.frame(
+  nama_Sektor = namaSektor,
+  Is_Lahan    = is_lahan_s,
+  Output_Mult = out_mult_s,
+  Income_Eff  = inc_eff_s,
+  Labour_Eff  = lab_eff_s,
+  Import_Eff  = imp_eff_s
+);
+
+# 2. Ekstraksi Top 3 & Top 15 masing-masing indikator
+# --- Output ---
+top_out_s <- df_mult_sumsel %>% arrange(desc(Output_Mult));
+txt_out1_nama_s <- top_out_s$nama_Sektor[1];
+txt_out1_val_s  <- format(round(top_out_s$Output_Mult[1], 4), decimal.mark = ",");
+txt_out1_rp_s   <- format(round(top_out_s$Output_Mult[1], 2), decimal.mark = ",");
+txt_out2_nama_s <- top_out_s$nama_Sektor[2];
+txt_out2_val_s  <- format(round(top_out_s$Output_Mult[2], 4), decimal.mark = ",");
+txt_out3_nama_s <- top_out_s$nama_Sektor[3];
+txt_out3_val_s  <- format(round(top_out_s$Output_Mult[3], 4), decimal.mark = ",");
+
+n_lahan_out15_s <- top_out_s %>% slice(1:15) %>% filter(Is_Lahan == 1) %>% nrow();
+lahan_out15_s   <- top_out_s %>% slice(1:15) %>% filter(Is_Lahan == 1) %>% pull(nama_Sektor);
+txt_lahan_out_s <- ifelse(
+  n_lahan_out15_s == 0,
+  "belum terdapat sektor berbasis lahan yang masuk dalam kelompok tersebut (seluruhnya didominasi oleh sektor non-lahan)",
+  paste0("terdapat ", n_lahan_out15_s, " sektor berbasis lahan yang masuk dalam kelompok tersebut (", paste(lahan_out15_s, collapse = ", "), ")")
+);
+
+# --- Labour ---
+top_lab_s <- df_mult_sumsel %>% arrange(desc(Labour_Eff));
+txt_lab1_nama_s   <- top_lab_s$nama_Sektor[1];
+txt_lab1_val_s    <- format(round(top_lab_s$Labour_Eff[1], 4), decimal.mark = ",");
+txt_lab1_3dec_s   <- format(round(top_lab_s$Labour_Eff[1], 3), decimal.mark = ",");
+txt_lab1_milyar_s <- format(round(top_lab_s$Labour_Eff[1] * 1000, 0), big.mark = ".", decimal.mark = ",");
+txt_lab2_nama_s   <- top_lab_s$nama_Sektor[2];
+txt_lab2_val_s    <- format(round(top_lab_s$Labour_Eff[2], 4), decimal.mark = ",");
+txt_lab3_nama_s   <- top_lab_s$nama_Sektor[3];
+txt_lab3_val_s    <- format(round(top_lab_s$Labour_Eff[3], 4), decimal.mark = ",");
+
+lahan_lab15_s   <- top_lab_s %>% slice(1:15) %>% filter(Is_Lahan == 1) %>% pull(nama_Sektor);
+n_lahan_lab15_s <- length(lahan_lab15_s);
+txt_lahan_lab_s <- paste(lahan_lab15_s, collapse = ", ");
+
+# --- Income ---
+top_inc_s <- df_mult_sumsel %>% arrange(desc(Income_Eff));
+txt_inc1_nama_s <- top_inc_s$nama_Sektor[1];
+txt_inc1_val_s  <- format(round(top_inc_s$Income_Eff[1], 4), decimal.mark = ",");
+txt_inc1_ribu_s <- format(round(top_inc_s$Income_Eff[1] * 1000, 0), big.mark = ".", decimal.mark = ",");
+txt_inc2_nama_s <- top_inc_s$nama_Sektor[2];
+txt_inc2_val_s  <- format(round(top_inc_s$Income_Eff[2], 4), decimal.mark = ",");
+txt_inc3_nama_s <- top_inc_s$nama_Sektor[3];
+txt_inc3_val_s  <- format(round(top_inc_s$Income_Eff[3], 4), decimal.mark = ",");
+
+lahan_inc15_s   <- top_inc_s %>% slice(1:15) %>% filter(Is_Lahan == 1) %>% pull(nama_Sektor);
+n_lahan_inc15_s <- length(lahan_inc15_s);
+txt_lahan_inc_s <- ifelse(
+  n_lahan_inc15_s == 0,
+  "belum terdapat sektor berbasis lahan",
+  paste0("terdapat ", n_lahan_inc15_s, " sektor berbasis lahan, yaitu ", paste(lahan_inc15_s, collapse = ", "))
+);
+
+# --- Import ---
+top_imp_s <- df_mult_sumsel %>% arrange(desc(Import_Eff));
+txt_imp1_nama_s <- top_imp_s$nama_Sektor[1];
+txt_imp1_val_s  <- format(round(top_imp_s$Import_Eff[1], 4), decimal.mark = ",");
+txt_imp1_ribu_s <- format(round(top_imp_s$Import_Eff[1] * 1000, 0), big.mark = ".", decimal.mark = ",");
+txt_imp2_nama_s <- top_imp_s$nama_Sektor[2];
+txt_imp2_val_s  <- format(round(top_imp_s$Import_Eff[2], 4), decimal.mark = ",");
+txt_imp3_nama_s <- top_imp_s$nama_Sektor[3];
+txt_imp3_val_s  <- format(round(top_imp_s$Import_Eff[3], 4), decimal.mark = ",");
+
+n_lahan_imp15_s <- top_imp_s %>% slice(1:15) %>% filter(Is_Lahan == 1) %>% nrow();
+lahan_imp15_s   <- top_imp_s %>% slice(1:15) %>% filter(Is_Lahan == 1) %>% pull(nama_Sektor);
+txt_lahan_imp_s <- ifelse(
+  n_lahan_imp15_s == 0,
+  "tidak terdapat satupun sektor berbasis lahan",
+  paste0("hanya terdapat ", n_lahan_imp15_s, " sektor berbasis lahan (", paste(lahan_imp15_s, collapse = ", "), ")")
+);
+```
 
 Analisis multiplier digunakan untuk mengetahui besarnya dampak ekonomi yang ditimbulkan oleh perubahan permintaan akhir pada suatu sektor terhadap perekonomian secara keseluruhan. Dampak ekonomi yang dianalisis meliputi output, tenaga kerja, pendapatan, dan kebutuhan impor.
 
 Output multiplier menunjukkan besarnya perubahan total output seluruh sektor yang ditimbulkan oleh adanya perubahan permintaan akhir pada suatu sektor.
 
-Hasil analisis output multiplier di wilayah Sumatera Selatan tahun 2025 menunjukkan bahwa sektor Ketenagalistrikan memiliki nilai output multiplier tertinggi (2,2762), diikuti oleh sektor Industri Makanan dan Minuman (1,8259) dan Industri Karet, Barang dari Karet dan Plastik (1,8153). Nilai output multiplier sektor Ketenagalistrikan sebesar 2,2762 memiliki arti bahwa setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor tersebut akan mendorong peningkatan output perekonomian secara keseluruhan sebesar sekitar Rp2,27 juta melalui keterkaitan antarsektor.
+Hasil analisis output multiplier di wilayah Sumatera Selatan menunjukkan bahwa sektor **`r txt_out1_nama_s`** memiliki nilai output multiplier tertinggi (**`r txt_out1_val_s`**), diikuti oleh sektor **`r txt_out2_nama_s`** (**`r txt_out2_val_s`**) dan **`r txt_out3_nama_s`** (**`r txt_out3_val_s`**). Nilai output multiplier sektor **`r txt_out1_nama_s`** sebesar **`r txt_out1_val_s`** memiliki arti bahwa setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor tersebut akan mendorong peningkatan output perekonomian secara keseluruhan sebesar sekitar Rp **`r txt_out1_rp_s`** juta melalui keterkaitan antarsektor.
 
-Dari 15 sektor dengan nilai output multiplier tertinggi, belum terdapat sektor berbasis lahan yang masuk dalam kelompok tersebut (seluruhnya didominasi oleh sektor non-lahan). Hal ini menunjukkan bahwa, berdasarkan struktur keterkaitan input-output Sumatera Selatan proyeksi 2025, sektor industri pengolahan dan jasa (non-lahan) memiliki efek pengganda output yang jauh lebih kuat dibandingkan sektor-sektor berbasis lahan.
 
-```{r, output-multiplier, multiplier, echo = FALSE, warning=FALSE}
+```{r, output-multiplier, echo = FALSE, warning=FALSE}
 # ==============================================================================
 # MENGHITUNG MULTIPLIERS (OUTPUT, INCOME, LABOUR, IMPORT)
 # TINGKAT SEKTORAL DAN RATA-RATA KSM (SEKTOR MAKRO)
@@ -1656,33 +1823,33 @@ ggsave(
 
 ```
 
-Analisis labour effect menunjukkan besarnya tambahan tenaga kerja yang terserap sebagai dampak dari peningkatan permintaan akhir pada suatu sektor, baik secara langsung maupun tidak langsung melalui keterkaitan antarsektor. Nilai ini dinyatakan dalam jumlah tenaga kerja yang terserap untuk setiap peningkatan permintaan akhir sebesar Rp1 juta.
+Analisis *labour effect* menunjukkan besarnya tambahan tenaga kerja yang terserap sebagai dampak dari peningkatan permintaan akhir pada suatu sektor, baik secara langsung maupun tidak langsung melalui keterkaitan antarsektor. Nilai ini dinyatakan dalam jumlah tenaga kerja yang terserap untuk setiap peningkatan permintaan akhir sebesar Rp1 juta.
 
-Hasil analisis labour effect di Sumatera Selatan menunjukkan bahwa sektor Jasa Pertanian dan Perburuan memiliki efek tertinggi (0,0240), diikuti oleh sektor Kehutanan dan Penebangan Kayu (0,0213) dan Perikanan (0,0212). Nilai 0,0240 bermakna bahwa setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor tersebut berpotensi meningkatkan penyerapan tenaga kerja sekitar 0,024 orang, atau setara dengan sekitar 24 orang pekerja baru untuk setiap peningkatan permintaan akhir sebanyak Rp1 miliar.
+Hasil analisis *labour effect* di Sumatera Selatan menunjukkan bahwa sektor **`r txt_lab1_nama_s`** memiliki efek tertinggi (**`r txt_lab1_val_s`**), diikuti oleh sektor **`r txt_lab2_nama_s`** (**`r txt_lab2_val_s`**) dan **`r txt_lab3_nama_s`** (**`r txt_lab3_val_s`**). Nilai **`r txt_lab1_val_s`** bermakna bahwa setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor tersebut berpotensi meningkatkan penyerapan tenaga kerja sekitar **`r txt_lab1_3dec_s`** orang, atau setara dengan sekitar **`r txt_lab1_milyar_s`** orang pekerja baru untuk setiap peningkatan permintaan akhir sebanyak Rp1 miliar.
 
-Berbeda dengan hasil output multiplier, sektor berbasis lahan sangat mendominasi penyerapan tenaga kerja. Dari 15 sektor dengan nilai labour effect tertinggi, mayoritas adalah sektor berbasis lahan (seperti tanaman perkebunan, karet, kelapa sawit, pertanian tanaman pangan, dan peternakan). Hal ini menegaskan bahwa sektor berbasis lahan di Sumatera Selatan merupakan tulang punggung utama dalam penciptaan lapangan kerja padat karya.
+Berbeda dengan hasil output multiplier, sektor berbasis lahan cukup dominan dalam penyerapan tenaga kerja. Dari 15 sektor dengan nilai *labour effect* tertinggi, **`r n_lahan_lab15_s`** sektor di antaranya merupakan sektor berbasis lahan, yaitu **`r txt_lahan_lab_s`**. Hal ini menegaskan bahwa sektor berbasis lahan di Sumatera Selatan memiliki peran penting dalam penciptaan lapangan kerja padat karya.
 
 ```{r, labor-multiplier, echo = FALSE, warning=FALSE}
 p_labour_colored
 
 ```
 
-Analisis income effect digunakan untuk mengetahui besarnya dampak peningkatan permintaan akhir suatu sektor terhadap pendapatan rumah tangga (berupa upah/gaji) yang dihasilkan dalam perekonomian.
+Analisis *income effect* digunakan untuk mengetahui besarnya dampak peningkatan permintaan akhir suatu sektor terhadap pendapatan rumah tangga (berupa upah/gaji) yang dihasilkan dalam perekonomian.
 
-Hasil analisis di wilayah Sumatera Selatan menunjukkan bahwa sektor Angkutan Rel memiliki nilai income effect tertinggi, yaitu sebesar 0,5913, diikuti oleh Jasa Pendidikan (0,5625) dan Administrasi Pemerintahan, Pertahanan dan Jaminan Sosial Wajib (0,4929). Artinya, setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor Angkutan Rel akan mendorong peningkatan pendapatan rumah tangga pekerja sekitar Rp591 ribu.
+Hasil analisis di wilayah Sumatera Selatan menunjukkan bahwa sektor **`r txt_inc1_nama_s`** memiliki nilai *income effect* tertinggi, yaitu sebesar **`r txt_inc1_val_s`**, diikuti oleh **`r txt_inc2_nama_s`** (**`r txt_inc2_val_s`**) dan **`r txt_inc3_nama_s`** (**`r txt_inc3_val_s`**). Artinya, setiap peningkatan permintaan akhir sebesar Rp1 juta pada sektor **`r txt_inc1_nama_s`** akan mendorong peningkatan pendapatan rumah tangga pekerja sekitar Rp **`r txt_inc1_ribu_s`** ribu.
 
-Dari 15 sektor dengan nilai income effect tertinggi, terdapat bauran yang cukup baik dari sektor berbasis lahan, seperti Karet, Tanaman Perkebunan Lainnya, Peternakan, Kelapa Sawit, dan Kehutanan. Hal ini mengindikasikan bahwa sektor-sektor komoditas unggulan Sumatera Selatan (khususnya subsektor perkebunan) tetap memiliki kontribusi yang sangat signifikan dalam mendistribusikan kekayaan dan meningkatkan pendapatan rumah tangga masyarakat di wilayah tersebut.
+Dari 15 sektor dengan nilai *income effect* tertinggi, **`r txt_lahan_inc_s`**. Hal ini mengindikasikan kontribusi sektor-sektor unggulan Sumatera Selatan dalam mendistribusikan nilai tambah dan meningkatkan pendapatan rumah tangga masyarakat di wilayah tersebut.
 
 ```{r, income-multiplier, echo = FALSE, warning=FALSE}
 p_income_colored
 
 ```
 
-Analisis import effect (efek kebocoran impor) digunakan untuk mengetahui besarnya kebutuhan input impor (baik dari luar negeri maupun luar provinsi) yang timbul akibat peningkatan permintaan akhir pada suatu sektor. Semakin tinggi nilainya, semakin besar potensi kebocoran ekonomi wilayah tersebut.
+Analisis *import effect* (efek kebocoran impor) digunakan untuk mengetahui besarnya kebutuhan input impor (baik dari luar negeri maupun luar provinsi) yang timbul akibat peningkatan permintaan akhir pada suatu sektor. Semakin tinggi nilainya, semakin besar potensi kebocoran ekonomi wilayah tersebut.
 
-Hasil analisis import effect di Sumatera Selatan menunjukkan bahwa sektor Industri Alat Angkutan memimpin dengan tingkat kebocoran tertinggi sebesar 0,6368, disusul oleh Industri Mesin dan Perlengkapan YTDL (0,5163) dan Industri Logam Dasar (0,4996). Untuk sektor Industri Alat Angkutan, nilai ini berarti setiap peningkatan permintaan akhir sebesar Rp1 juta akan memunculkan kebutuhan input impor (kebocoran wilayah) sekitar Rp636 ribu. Besarnya nilai ini menunjukkan tingginya ketergantungan sektor-sektor industri berat/manufaktur menengah-atas terhadap bahan baku dari luar Sumatera Selatan.
+Hasil analisis *import effect* di Sumatera Selatan menunjukkan bahwa sektor **`r txt_imp1_nama_s`** memimpin dengan tingkat kebocoran tertinggi sebesar **`r txt_imp1_val_s`**, disusul oleh **`r txt_imp2_nama_s`** (**`r txt_imp2_val_s`**) dan **`r txt_imp3_nama_s`** (**`r txt_imp3_val_s`**). Untuk sektor **`r txt_imp1_nama_s`**, nilai ini berarti setiap peningkatan permintaan akhir sebesar Rp1 juta akan memunculkan kebutuhan input impor (kebocoran wilayah) sekitar Rp **`r txt_imp1_ribu_s`** ribu. Besarnya nilai ini menunjukkan tingginya ketergantungan sektor-sektor industri tertentu terhadap bahan baku dari luar Sumatera Selatan.
 
-Dari 15 sektor dengan efek impor tertinggi, tidak terdapat satupun sektor berbasis lahan. Hal ini menjadi indikasi positif bahwa rantai pasok pengembangan sektor berbasis lahan di Sumatera Selatan lebih mandiri dan banyak menggunakan input lokal, sehingga ekspansi pada sektor-sektor lahan ini akan menghasilkan kebocoran ekonomi (impor) yang relatif lebih kecil dibandingkan sektor manufaktur berat.
+Dari 15 sektor dengan efek impor tertinggi, **`r txt_lahan_imp_s`**. Hal ini menjadi indikasi positif bahwa rantai pasok pengembangan sektor berbasis lahan di Sumatera Selatan lebih mandiri dan banyak menggunakan input lokal, sehingga ekspansi pada sektor-sektor lahan ini akan menghasilkan kebocoran ekonomi (impor) yang relatif lebih kecil dibandingkan sektor manufaktur berat.
 
 ```{r, import-multiplier, echo = FALSE, warning=FALSE}
 p_import_colored
